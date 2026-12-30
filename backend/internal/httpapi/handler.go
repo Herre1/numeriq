@@ -32,7 +32,13 @@ type calculationResponse struct {
 func NewHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/calculations", handleCalculation)
+	mux.HandleFunc("GET /healthz", handleHealth)
 	return mux
+}
+
+// handleHealth reports that the service is running.
+func handleHealth(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func handleCalculation(w http.ResponseWriter, r *http.Request) {

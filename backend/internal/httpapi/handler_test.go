@@ -125,3 +125,14 @@ func TestWrongMethod(t *testing.T) {
 		t.Errorf("got status %d, want 405", rec.Code)
 	}
 }
+
+func TestHealth(t *testing.T) {
+	rec := send(http.MethodGet, "/healthz", "")
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("got status %d, want 200", rec.Code)
+	}
+	if got, want := strings.TrimSpace(rec.Body.String()), `{"status":"ok"}`; got != want {
+		t.Errorf("got body %s, want %s", got, want)
+	}
+}
