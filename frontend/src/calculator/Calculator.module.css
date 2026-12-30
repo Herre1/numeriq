@@ -41,6 +41,14 @@
   background: radial-gradient(closest-side, var(--plum), transparent);
   opacity: 0.55;
   pointer-events: none;
+  transition:
+    opacity 320ms var(--ease),
+    scale 320ms var(--ease);
+}
+
+.display[data-slow] .glow {
+  scale: 1.08;
+  opacity: 1;
 }
 
 /* Fixed height: a smaller result must not move the buttons below. */
@@ -72,6 +80,28 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  transition: opacity 320ms var(--ease);
+}
+
+.display[data-slow] .result {
+  opacity: 0.4;
+}
+
+/* Always one line high, so a message does not move the buttons. */
+.message {
+  height: 24px;
+  margin-top: 8px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.message p {
+  margin: 0;
+}
+
+.message .error {
+  color: var(--pink);
+  font-weight: 500;
 }
 
 .actions {
@@ -166,7 +196,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button {
+  .button,
+  .glow,
+  .result {
     transition: none;
   }
 }
@@ -191,6 +223,10 @@
   .calculator {
     gap: 16px;
     padding-block: 16px;
+  }
+
+  .message {
+    margin-top: 0;
   }
 
   .actions {

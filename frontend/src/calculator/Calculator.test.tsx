@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { calculate } from '../api/calculations.ts'
+import { calculate, CalculationError } from '../api/calculations.ts'
 import { Calculator } from './Calculator.tsx'
 
 vi.mock(import('../api/calculations.ts'), async (importOriginal) => ({
@@ -105,4 +105,44 @@ test('changes the sign, deletes the last digit and clears', async () => {
 
   await click('Clear')
   expect(result()).toHaveTextContent(/^0$/)
+})
+
+test('shows an error and starts again with the next digit', async () => {
+  calculateMock.mockRejectedValue(
+    new CalculationError(
+      'DIVISION_BY_ZERO',
+      'Division by zero is not allowed.',
+    ),
+  )
+  const { click } = setup()
+
+  await click('8', 'Divide', '0', 'Equals')
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Division by zero is not allowed.',
+  )
+  expect(screen.getByText('8 ÷ 0')).toBeInTheDocument()
+
+  await click('7')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.queryByText('8 ÷ 0')).not.toBeInTheDocument()
+  expect(result()).toHaveTextContent(/^7$/)
+})
+
+test('shows progress only while a slow calculation runs', async () => {
+  let answer!: (result: number) => void
+  calculateMock.mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve
+    }),
+  )
+  const { click } = setup()
+
+  await click('2', 'Add', '3', 'Equals')
+  expect(screen.queryByText('Calculating…')).not.toBeInTheDocument()
+  expect(await screen.findByText('Calculating…')).toBeInTheDocument()
+  expect(screen.getByText('2 + 3')).toBeInTheDocument()
+
+  answer(5)
+  expect(await screen.findByText('2 + 3 =')).toBeInTheDocument()
+  expect(screen.queryByText('Calculating…')).not.toBeInTheDocument()
 })

@@ -5,20 +5,41 @@ import type { Key } from './state.ts'
 interface DisplayProps {
   expression: string
   result: string
+  error: string | null
+  /** The answer is taking long enough to show progress. */
+  isSlow: boolean
   onPress: (key: Key) => void
 }
 
-export function Display({ expression, result, onPress }: DisplayProps) {
+export function Display({
+  expression,
+  result,
+  error,
+  isSlow,
+  onPress,
+}: DisplayProps) {
   const resultStyle = { '--result-ems': widthInEms(result) } as CSSProperties
 
   return (
-    <section className={styles.display} aria-label="Display">
+    <section
+      className={styles.display}
+      aria-label="Display"
+      data-slow={isSlow || undefined}
+    >
       <div className={styles.glow} />
       <div className={styles.numbers}>
         <p className={styles.expression}>{expression}</p>
         <output className={styles.result} style={resultStyle}>
           {result}
         </output>
+      </div>
+      <div className={styles.message}>
+        {error !== null && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        {isSlow && <p>Calculating…</p>}
       </div>
       <div className={styles.actions}>
         <button
