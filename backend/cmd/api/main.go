@@ -25,9 +25,15 @@ func run() error {
 		port = "8080"
 	}
 
+	handler := httpapi.NewHandler()
+	// During development Vite serves the frontend, so this is not set.
+	if dir := os.Getenv("FRONTEND_DIR"); dir != "" {
+		handler = httpapi.WithFrontend(handler, os.DirFS(dir))
+	}
+
 	server := &http.Server{
 		Addr:         ":" + port,
-		Handler:      httpapi.NewHandler(),
+		Handler:      handler,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  time.Minute,
