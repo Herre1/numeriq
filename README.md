@@ -13,16 +13,29 @@ clear error.
 ```text
 backend/    Go service: the arithmetic and the JSON API
 frontend/   React and TypeScript app, built with Vite
+Dockerfile  Builds both parts into one image
 ```
 
 ## Requirements
 
-- Node.js 24
-- Go 1.27
+- Docker, to run the app
+- Node.js 24 and Go 1.27, to work on the code
 
-## Run the app
+## Run with Docker
 
-The app needs both parts running, each in its own terminal.
+This is the quickest way to try the app. It needs only Docker:
+
+```bash
+docker build -t numeriq .
+docker run --rm -p 8080:8080 numeriq
+```
+
+Then open <http://localhost:8080>. The Go service serves both the page and the
+API. Press Ctrl+C to stop it.
+
+## Run for development
+
+Both parts run separately, each in its own terminal.
 
 Start the backend, which listens on port 8080:
 

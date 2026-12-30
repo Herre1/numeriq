@@ -1,0 +1,11 @@
+# Only the two source folders are needed to build the image.
+*
+!backend
+!frontend
+
+**/node_modules
+**/dist
+**/coverage
+**/.env*
+**/*.out
+**/.DS_Store
