@@ -15,6 +15,9 @@ const (
 	Subtraction    Operation = "subtraction"
 	Multiplication Operation = "multiplication"
 	Division       Operation = "division"
+	Power          Operation = "power"
+	Percentage     Operation = "percentage"
+	SquareRoot     Operation = "square_root"
 )
 
 // Errors returned by Calculate. Compare against them with errors.Is.
@@ -22,6 +25,7 @@ var (
 	ErrUnknownOperation    = errors.New("unknown operation")
 	ErrInvalidOperandCount = errors.New("invalid operand count")
 	ErrDivisionByZero      = errors.New("division by zero")
+	ErrUndefinedResult     = errors.New("undefined result")
 	ErrResultOutOfRange    = errors.New("result out of range")
 )
 
@@ -31,6 +35,9 @@ var operandCounts = map[Operation]int{
 	Subtraction:    2,
 	Multiplication: 2,
 	Division:       2,
+	Power:          2,
+	Percentage:     2,
+	SquareRoot:     1,
 }
 
 // Calculate applies op to the operands, in order. Operands must be finite.
@@ -56,6 +63,23 @@ func Calculate(op Operation, operands []float64) (float64, error) {
 			return 0, ErrDivisionByZero
 		}
 		result = operands[0] / operands[1]
+	case Power:
+		// Zero to a negative power is 1/0. math.Pow returns infinity for it,
+		// which would look like an overflow.
+		if operands[0] == 0 && operands[1] < 0 {
+			return 0, ErrUndefinedResult
+		}
+		result = math.Pow(operands[0], operands[1])
+	case Percentage:
+		// Multiplying first keeps more results exact: 7 / 100 * 100 is not 7.
+		result = operands[0] * operands[1] / 100
+	case SquareRoot:
+		result = math.Sqrt(operands[0])
+	}
+
+	// math.Sqrt and math.Pow return NaN when there is no real result.
+	if math.IsNaN(result) {
+		return 0, ErrUndefinedResult
 	}
 
 	// A float64 that grows too large becomes infinity instead of failing.

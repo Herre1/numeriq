@@ -19,6 +19,14 @@ func TestCalculate(t *testing.T) {
 		{"multiplies", Multiplication, []float64{-4, 2.5}, -10},
 		{"divides in order", Division, []float64{10, 4}, 2.5},
 		{"divides zero", Division, []float64{0, 5}, 0},
+		{"raises to a power in order", Power, []float64{2, 10}, 1024},
+		{"raises to a negative power", Power, []float64{2, -2}, 0.25},
+		{"raises a negative base to a whole power", Power, []float64{-2, 3}, -8},
+		{"raises zero to the power of zero", Power, []float64{0, 0}, 1},
+		{"takes a percentage", Percentage, []float64{15, 200}, 30},
+		{"keeps whole percentages exact", Percentage, []float64{7, 100}, 7},
+		{"takes a square root", SquareRoot, []float64{9}, 3},
+		{"takes the square root of zero", SquareRoot, []float64{0}, 0},
 	}
 
 	for _, tt := range tests {
@@ -45,8 +53,13 @@ func TestCalculateErrors(t *testing.T) {
 		{"no operands", Addition, nil, ErrInvalidOperandCount},
 		{"too few operands", Addition, []float64{1}, ErrInvalidOperandCount},
 		{"too many operands", Addition, []float64{1, 2, 3}, ErrInvalidOperandCount},
+		{"two operands for a square root", SquareRoot, []float64{9, 4}, ErrInvalidOperandCount},
 		{"division by zero", Division, []float64{10, 0}, ErrDivisionByZero},
 		{"zero divided by zero", Division, []float64{0, 0}, ErrDivisionByZero},
+		{"zero to a negative power", Power, []float64{0, -1}, ErrUndefinedResult},
+		{"fractional power of a negative", Power, []float64{-8, 0.5}, ErrUndefinedResult},
+		{"square root of a negative", SquareRoot, []float64{-9}, ErrUndefinedResult},
+		{"power overflow", Power, []float64{10, 400}, ErrResultOutOfRange},
 		{"positive overflow", Multiplication, []float64{math.MaxFloat64, 2}, ErrResultOutOfRange},
 		{"negative overflow", Subtraction, []float64{-math.MaxFloat64, math.MaxFloat64}, ErrResultOutOfRange},
 	}
