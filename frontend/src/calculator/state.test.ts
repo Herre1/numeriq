@@ -41,6 +41,47 @@ describe('typing', () => {
   })
 })
 
+describe('changing the sign', () => {
+  test.each<[string, Key[], string | null]>([
+    ['makes a typed number negative', ['5', 'sign'], '-5'],
+    ['makes it positive again', ['5', 'sign', 'sign'], '5'],
+    ['lets the number grow', ['5', 'sign', '2'], '-52'],
+    ['keeps a decimal being typed', ['1', 'decimal', 'sign'], '-1.'],
+    ['does nothing on the initial zero', ['sign'], null],
+    ['does nothing on a typed zero', ['0', 'decimal', 'sign'], '0.'],
+    ['is deleted with the last digit', ['5', 'sign', 'delete'], '0'],
+    [
+      'does not leave a negative zero',
+      ['decimal', '5', 'sign', 'delete', 'delete'],
+      '0',
+    ],
+  ])('%s', (_, keys, entry) => {
+    expect(run(keys).state.entry).toBe(entry)
+  })
+
+  test('does not use one of the 12 digits', () => {
+    const digits = Array.from({ length: 11 }, (): Key => '9')
+    expect(run([...digits, 'sign', '9', '9']).state.entry).toBe(
+      `-${'9'.repeat(12)}`,
+    )
+  })
+
+  test('changes a result and keeps all its digits', () => {
+    const start = { ...initialState, value: 0.30000000000000004 }
+    expect(run(['sign'], [], start).state.value).toBe(-0.30000000000000004)
+  })
+
+  test('does nothing right after choosing an operation', () => {
+    const { state } = run(['5', 'addition'])
+    expect(pressKey(state, 'sign').state).toEqual(state)
+  })
+
+  test('works on the second operand', () => {
+    const { calculations } = run(['2', 'power', '2', 'sign', 'equals'], [0.25])
+    expect(calculations).toEqual([['power', [2, -2]]])
+  })
+})
+
 describe('calculating', () => {
   test('sends both operands in order', () => {
     const { state, calculations } = run(
@@ -48,7 +89,11 @@ describe('calculating', () => {
       [2.5],
     )
     expect(calculations).toEqual([['division', [10, 4]]])
-    expect(state).toEqual({ ...initialState, value: 2.5 })
+    expect(state).toEqual({
+      ...initialState,
+      value: 2.5,
+      expression: '10 ÷ 4 =',
+    })
   })
 
   test('runs chained operations step by step', () => {
@@ -115,9 +160,12 @@ describe('after a result', () => {
 })
 
 describe('after an error', () => {
-  const failed = failedState('Division by zero is not allowed.')
+  const failed = failedState(
+    { ...initialState, expression: '8 ÷ 0' },
+    'Division by zero is not allowed.',
+  )
 
-  test.each<Key>(['addition', 'equals', 'square_root'])(
+  test.each<Key>(['addition', 'equals', 'square_root', 'sign'])(
     '%s keeps the error on the screen',
     (key) => {
       expect(run([key], [], failed).state).toEqual(failed)
@@ -131,5 +179,90 @@ describe('after an error', () => {
     ['clear', null],
   ])('%s starts again', (key, entry) => {
     expect(run([key], [], failed).state).toEqual({ ...initialState, entry })
+  })
+})
+
+describe('expression', () => {
+  test.each<[string, Key[], number[], string]>([
+    ['is empty while typing the first number', ['1', '2'], [], ''],
+    ['shows the operation', ['1', '2', 'multiplication'], [], '12 ×'],
+    [
+      'does not repeat the number being typed',
+      ['1', '2', 'multiplication', '7'],
+      [],
+      '12 ×',
+    ],
+    [
+      'shows the finished calculation',
+      ['1', '2', 'multiplication', '7', 'equals'],
+      [84],
+      '12 × 7 =',
+    ],
+    [
+      'shows the new calculation in a chain',
+      ['2', 'addition', '3', 'multiplication'],
+      [5],
+      '5 ×',
+    ],
+    ['shows a root', ['9', 'square_root'], [3], '√ 9 ='],
+    [
+      'shows a percentage',
+      ['1', '5', 'percentage', '2', '0', '0', 'equals'],
+      [30],
+      '15 % of 200 =',
+    ],
+    ['shows a power', ['2', 'power', '1', '0', 'equals'], [1024], '2 ^ 10 ='],
+    [
+      'puts a negative base in parentheses',
+      ['2', 'sign', 'power', '2', 'equals'],
+      [4],
+      '(−2) ^ 2 =',
+    ],
+    ['ignores a repeated equals', ['9', 'square_root', 'equals'], [3], '√ 9 ='],
+    ['is cleared by a new number', ['9', 'square_root', '5'], [3], ''],
+    [
+      'is cleared by the sign of a result',
+      ['9', 'square_root', 'sign'],
+      [3],
+      '',
+    ],
+    [
+      'follows a root after changing the sign of a result',
+      ['9', 'square_root', 'sign', 'square_root'],
+      [3, 1],
+      '√ −3 =',
+    ],
+    [
+      'shows a root as the second operand',
+      ['2', 'addition', '9', 'square_root'],
+      [3],
+      '2 + √ 9',
+    ],
+    [
+      'keeps that root in the finished calculation',
+      ['2', 'addition', '9', 'square_root', 'equals'],
+      [3, 5],
+      '2 + √ 9 =',
+    ],
+    [
+      'drops the root when its sign changes',
+      ['2', 'addition', '9', 'square_root', 'sign'],
+      [3],
+      '2 +',
+    ],
+    [
+      'drops the root when another number is typed',
+      ['2', 'addition', '9', 'square_root', '4'],
+      [3],
+      '2 +',
+    ],
+    [
+      'forgets a dropped root',
+      ['2', 'addition', '9', 'square_root', 'sign', 'equals'],
+      [3, -1],
+      '2 + −3 =',
+    ],
+  ])('%s', (_, keys, results, expression) => {
+    expect(run(keys, results).state.expression).toBe(expression)
   })
 })

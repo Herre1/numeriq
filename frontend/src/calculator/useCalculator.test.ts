@@ -39,11 +39,9 @@ test('shows what is typed and then the rounded result', async () => {
 
   await press('decimal', '1', 'addition', 'decimal', '2')
   expect(calculator.current.display).toBe('0.2')
-  expect(calculator.current.operation).toBe('addition')
 
   await press('equals')
   expect(calculator.current.display).toBe('0.3')
-  expect(calculator.current.operation).toBeNull()
 })
 
 test('keeps the keys pressed while a calculation is running', async () => {
@@ -52,6 +50,7 @@ test('keeps the keys pressed while a calculation is running', async () => {
   const { calculator, press } = setup()
 
   await press('2', 'addition', '3', 'multiplication', '4', 'equals')
+  expect(calculator.current.expression).toBe('2 + 3')
   expect(calculator.current.isCalculating).toBe(true)
   expect(calculateMock).toHaveBeenCalledTimes(1)
 
@@ -61,6 +60,7 @@ test('keeps the keys pressed while a calculation is running', async () => {
     ['multiplication', [5, 4]],
   ])
   expect(calculator.current.display).toBe('20')
+  expect(calculator.current.expression).toBe('5 × 4 =')
   expect(calculator.current.isCalculating).toBe(false)
 })
 
@@ -76,6 +76,7 @@ test('shows an error and forgets the keys that were waiting', async () => {
   await press('1', 'division', '0', 'equals', 'addition', '5')
 
   expect(calculator.current.error).toBe('Division by zero is not allowed.')
+  expect(calculator.current.expression).toBe('1 ÷ 0')
   expect(calculator.current.isCalculating).toBe(false)
 
   await press('7')
@@ -95,4 +96,27 @@ test('clear works at once and ignores the late result', async () => {
   await press('8')
   await act(async () => slow.resolve(5))
   expect(calculator.current.display).toBe('8')
+})
+
+test('formats the number for the screen but sends it unchanged', async () => {
+  calculateMock.mockResolvedValue(-3853.5)
+  const { calculator, press } = setup()
+
+  await press('1', '2', '8', '4', 'decimal', '5')
+  expect(calculator.current.display).toBe('1,284.5')
+
+  await press('multiplication', '3', 'sign', 'equals')
+  expect(calculateMock).toHaveBeenCalledWith('multiplication', [1284.5, -3])
+  expect(calculator.current.display).toBe('−3,853.5')
+  expect(calculator.current.expression).toBe('1,284.5 × −3 =')
+})
+
+test('an operation is active until the second number starts', async () => {
+  const { calculator, press } = setup()
+
+  await press('2', 'addition')
+  expect(calculator.current.activeOperation).toBe('addition')
+
+  await press('3')
+  expect(calculator.current.activeOperation).toBeNull()
 })

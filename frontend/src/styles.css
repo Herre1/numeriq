@@ -1,0 +1,94 @@
+@import '@fontsource-variable/dm-sans/wght.css';
+
+:root {
+  --plum-dark: #201733;
+  --plum-light: #f2e6ff;
+  --plum: #8333d4;
+  --green: #9ff4d9;
+  --green-deep: #5fd9b8;
+  --pink: #ff6e7d;
+
+  --text-soft: rgb(242 230 255 / 60%);
+  --fill-key: rgb(242 230 255 / 4%);
+  --fill-op: rgb(242 230 255 / 12%);
+  --line: rgb(242 230 255 / 8%);
+
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-margin: 80px;
+
+  color-scheme: dark;
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --page-margin: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --page-margin: 16px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--plum-dark);
+  color: var(--plum-light);
+  font:
+    400 16px/1.5 'DM Sans Variable',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.header {
+  border-bottom: 1px solid var(--line);
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 16px var(--page-margin);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}

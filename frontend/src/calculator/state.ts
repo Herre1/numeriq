@@ -1,4 +1,6 @@
 import type { Operation } from '../api/calculations.ts'
+import { describePending, describeRoot } from './expression.ts'
+import { formatNumber } from './format.ts'
 
 type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
 
@@ -9,6 +11,7 @@ export type Key =
   | BinaryOperation
   | 'decimal'
   | 'square_root'
+  | 'sign'
   | 'equals'
   | 'delete'
   | 'clear'
@@ -22,6 +25,10 @@ export interface CalculatorState {
   pending: { left: number; operation: BinaryOperation } | null
   /** False right after choosing an operation, until there is a second operand. */
   hasOperand: boolean
+  /** The number under the root when the second operand is a square root. */
+  radicand: number | null
+  /** The calculation as the user reads it, such as "12 × 7 =". */
+  expression: string
   error: string | null
 }
 
@@ -45,11 +52,17 @@ export const initialState: CalculatorState = {
   value: 0,
   pending: null,
   hasOperand: true,
+  radicand: null,
+  expression: '',
   error: null,
 }
 
-export function failedState(message: string): CalculatorState {
-  return { ...initialState, error: message }
+/** Shows an error next to the calculation that caused it. */
+export function failedState(
+  state: CalculatorState,
+  message: string,
+): CalculatorState {
+  return { ...initialState, expression: state.expression, error: message }
 }
 
 export function pressKey(state: CalculatorState, key: Key): Step {
@@ -60,6 +73,8 @@ export function pressKey(state: CalculatorState, key: Key): Step {
       return { state: deleteDigit(state) }
     case 'decimal':
       return { state: typeDecimal(state) }
+    case 'sign':
+      return { state: changeSign(state) }
     case 'equals':
       return pressEquals(state)
     case 'square_root':
@@ -78,7 +93,7 @@ export function pressKey(state: CalculatorState, key: Key): Step {
 
 function typeDigit(state: CalculatorState, digit: Digit): CalculatorState {
   const entry = state.entry ?? '0'
-  if (entry.replace('.', '').length >= MAX_DIGITS) return state
+  if (entry.replace(/[-.]/g, '').length >= MAX_DIGITS) return state
   return withEntry(state, entry === '0' ? digit : entry + digit)
 }
 
@@ -91,11 +106,38 @@ function deleteDigit(state: CalculatorState): CalculatorState {
   if (state.error !== null) return initialState
   // A result is not something the user typed, so it cannot be edited.
   if (state.entry === null) return state
-  return withEntry(state, state.entry.slice(0, -1) || '0')
+  const entry = state.entry.slice(0, -1)
+  const hasDigits = entry !== '' && entry !== '-' && entry !== '-0'
+  return withEntry(state, hasDigits ? entry : '0')
+}
+
+function changeSign(state: CalculatorState): CalculatorState {
+  const value = currentValue(state)
+  if (state.error !== null || !state.hasOperand || value === 0) return state
+  if (state.entry === null) return withOperand(state, { value: -value })
+  return withEntry(
+    state,
+    state.entry.startsWith('-') ? state.entry.slice(1) : `-${state.entry}`,
+  )
 }
 
 function withEntry(state: CalculatorState, entry: string): CalculatorState {
-  return { ...state, entry, hasOperand: true, error: null }
+  return withOperand(state, { entry })
+}
+
+/** Changes the number on the screen, so the expression can only show the rest. */
+function withOperand(
+  state: CalculatorState,
+  operand: Pick<CalculatorState, 'entry'> | Pick<CalculatorState, 'value'>,
+): CalculatorState {
+  return {
+    ...state,
+    ...operand,
+    hasOperand: true,
+    radicand: null,
+    expression: pendingExpression(state),
+    error: null,
+  }
 }
 
 function pressOperation(
@@ -109,6 +151,7 @@ function pressOperation(
     value: left,
     pending: { left, operation },
     hasOperand: false,
+    expression: describePending(left, operation),
   })
 
   // Without a second operand, the new operation replaces the previous one.
@@ -120,22 +163,39 @@ function pressOperation(
 
 function pressEquals(state: CalculatorState): Step {
   if (state.error !== null || !state.hasOperand) return { state }
-  if (state.pending === null) return { state: showValue(currentValue(state)) }
-  return calculatePending(state, state.pending, showValue)
+  if (state.pending === null) {
+    // Without an operation, equals only ends the number being typed.
+    return state.entry === null
+      ? { state }
+      : { state: { ...initialState, value: currentValue(state) } }
+  }
+  return calculatePending(state, state.pending, (value, expression) => ({
+    ...initialState,
+    value,
+    expression: `${expression} =`,
+  }))
 }
 
 function pressSquareRoot(state: CalculatorState): Step {
   if (state.error !== null) return { state }
+
+  const radicand = currentValue(state)
+  const root = describeRoot(radicand)
+  const isOperand = state.pending !== null
+  const expression = isOperand ? `${pendingExpression(state)} ${root}` : root
+
   return {
-    state,
+    state: { ...state, expression },
     calculation: {
       operation: 'square_root',
-      operands: [currentValue(state)],
-      resolve: (result) => ({
+      operands: [radicand],
+      resolve: (value) => ({
         ...state,
         entry: null,
-        value: result,
+        value,
         hasOperand: true,
+        radicand: isOperand ? radicand : null,
+        expression: isOperand ? expression : `${expression} =`,
       }),
     },
   }
@@ -144,16 +204,27 @@ function pressSquareRoot(state: CalculatorState): Step {
 function calculatePending(
   state: CalculatorState,
   { left, operation }: NonNullable<CalculatorState['pending']>,
-  resolve: (result: number) => CalculatorState,
+  resolve: (result: number, expression: string) => CalculatorState,
 ): Step {
-  const operands = [left, currentValue(state)]
-  return { state, calculation: { operation, operands, resolve } }
+  const right = currentValue(state)
+  const operand =
+    state.radicand === null ? formatNumber(right) : describeRoot(state.radicand)
+  const expression = `${describePending(left, operation)} ${operand}`
+
+  return {
+    state: { ...state, expression },
+    calculation: {
+      operation,
+      operands: [left, right],
+      resolve: (result) => resolve(result, expression),
+    },
+  }
+}
+
+function pendingExpression({ pending }: CalculatorState): string {
+  return pending ? describePending(pending.left, pending.operation) : ''
 }
 
 function currentValue(state: CalculatorState): number {
   return state.entry === null ? state.value : Number(state.entry)
-}
-
-function showValue(value: number): CalculatorState {
-  return { ...initialState, value }
 }

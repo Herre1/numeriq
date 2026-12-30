@@ -49,7 +49,7 @@ export async function calculate(
 function serviceUnavailable() {
   return new CalculationError(
     'SERVICE_UNAVAILABLE',
-    'The calculator is not available right now. Please try again.',
+    'Cannot reach the server. Try again.',
   )
 }
 

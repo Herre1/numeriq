@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { calculate, type CalculationError } from '../api/calculations.ts'
-import { formatNumber } from './format.ts'
+import { formatEntry, formatNumber } from './format.ts'
 import {
   failedState,
   initialState,
@@ -54,7 +54,10 @@ export function useCalculator() {
           await calculate(calculation.operation, calculation.operands),
         )
       } catch (error) {
-        result = failedState((error as CalculationError).message)
+        result = failedState(
+          current.current,
+          (error as CalculationError).message,
+        )
       }
       if (activeRun.current !== run) return
 
@@ -68,9 +71,16 @@ export function useCalculator() {
   }
 
   return {
-    display: state.entry ?? formatNumber(state.value),
+    display:
+      state.entry === null
+        ? formatNumber(state.value)
+        : formatEntry(state.entry),
+    expression: state.expression,
     error: state.error,
-    operation: state.pending?.operation ?? null,
+    /** The operation that waits for its second number. */
+    activeOperation: state.hasOperand
+      ? null
+      : (state.pending?.operation ?? null),
     isCalculating,
     press,
   }

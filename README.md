@@ -4,11 +4,9 @@
 
 > Think in Numbers.
 
-Numeriq is a web calculator. A React frontend will send each calculation to a
-small Go service, which will return the result or a clear error.
-
-**Status:** early development. The API works and is tested. The calculator
-interface is not implemented yet.
+Numeriq is a web calculator. The browser does not do the math: a React frontend
+sends each calculation to a small Go service, which returns the result or a
+clear error.
 
 ## Project structure
 
@@ -22,17 +20,18 @@ frontend/   React and TypeScript app, built with Vite
 - Node.js 24
 - Go 1.27
 
-## Run the backend
+## Run the app
+
+The app needs both parts running, each in its own terminal.
+
+Start the backend, which listens on port 8080:
 
 ```bash
 cd backend
 go run ./cmd/api
 ```
 
-The server listens on port 8080. Set the `PORT` environment variable to use
-another one. Press Ctrl+C to stop it.
-
-## Run the frontend
+Start the frontend:
 
 ```bash
 cd frontend
@@ -40,8 +39,35 @@ npm ci
 npm run dev
 ```
 
-Vite prints the local URL, which is <http://localhost:5173> by default. For now
-the page shows only the product name and tagline.
+Then open the URL that Vite prints, which is <http://localhost:5173> by default.
+Vite forwards every `/api` request to port 8080. The backend can use another port
+with the `PORT` environment variable, but then the proxy in
+`frontend/vite.config.ts` has to match.
+
+## Using the calculator
+
+- Chained operations run step by step, from left to right: 2 + 3 × 4 is 20.
+- `% of` takes a percentage of a number: 15 `% of` 200 is 30.
+- `√` applies to the number on the screen, and `±` changes its sign.
+- Keys pressed while a calculation is running wait for their turn.
+- After an error, the next digit starts a new calculation.
+
+It also works with the keyboard:
+
+| Key             | Action                          |
+| --------------- | ------------------------------- |
+| `0` to `9`      | Type a digit                    |
+| `.` or `,`      | Decimal point                   |
+| `+` `-` `*` `/` | Add, subtract, multiply, divide |
+| `^`             | Power                           |
+| `%`             | Percentage                      |
+| `Enter` or `=`  | Equals                          |
+| `Backspace`     | Delete the last digit           |
+| `Escape`        | Clear                           |
+
+The screen rounds to 12 significant digits, so 0.1 + 0.2 is shown as 0.3 instead
+of 0.30000000000000004. Chained operations still use the full value. Very large
+and very small numbers use scientific notation.
 
 ## API
 
