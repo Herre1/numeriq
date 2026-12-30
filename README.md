@@ -177,6 +177,40 @@ Run these from `frontend/`:
 | `npm run format:check` | Checks the formatting with Prettier |
 | `npm run build`        | Checks the types and builds the app |
 
+## Test coverage
+
+Statements covered by the unit tests, measured on December 30, 2026:
+
+| Part                           | Coverage                     |
+| ------------------------------ | ---------------------------- |
+| Backend: `internal/calculator` | 100%                         |
+| Backend: `internal/httpapi`    | 96.2%                        |
+| Backend: `cmd/api`             | 0%                           |
+| **Backend total**              | **76.5%**                    |
+| **Frontend total**             | **100%** (99.3% of branches) |
+
+- `cmd/api` only reads the configuration, starts the server and stops it. It was
+  checked by running it, not with unit tests, and it lowers the backend total.
+- The lines missing in `httpapi` handle a connection that breaks while reading a
+  request or writing a response.
+- The frontend total leaves out `main.tsx`, which only starts React.
+
+To see the reports line by line:
+
+```bash
+cd backend
+go test -coverprofile=coverage.out ./...
+go tool cover -html=coverage.out
+```
+
+```bash
+cd frontend
+npm run coverage
+open coverage/index.html
+```
+
+On Linux, use `xdg-open` instead of `open`.
+
 ## Continuous integration
 
 GitHub Actions runs the checks for both parts on every pull request and on every
