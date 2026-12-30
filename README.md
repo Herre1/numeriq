@@ -13,6 +13,7 @@ clear error.
 ```text
 backend/    Go service: the arithmetic and the JSON API
 frontend/   React and TypeScript app, built with Vite
+docs/       Architecture and design decisions
 Dockerfile  Builds both parts into one image
 ```
 
@@ -137,6 +138,21 @@ When a calculation fails, the response has a stable `code` for programs and a
 ### `GET /healthz`
 
 Returns `200` and `{"status":"ok"}` while the service is running.
+
+## Design decisions
+
+- The arithmetic and the HTTP layer are separate Go packages, so each is tested
+  alone.
+- Go decides whether a calculation is valid. The frontend does not repeat those
+  rules.
+- Numbers are 64-bit floats. The API returns the full value and only the screen
+  rounds it.
+- The service uses only the Go standard library, and the frontend has no state or
+  component library.
+- The page and the API share one origin, so CORS is not needed.
+
+[docs/architecture.md](docs/architecture.md) explains the reasons, the path of a
+calculation and the known limits.
 
 ## Backend checks
 
