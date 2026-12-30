@@ -9,6 +9,7 @@ export type Key =
   | BinaryOperation
   | 'decimal'
   | 'square_root'
+  | 'sign'
   | 'equals'
   | 'delete'
   | 'clear'
@@ -60,6 +61,8 @@ export function pressKey(state: CalculatorState, key: Key): Step {
       return { state: deleteDigit(state) }
     case 'decimal':
       return { state: typeDecimal(state) }
+    case 'sign':
+      return { state: changeSign(state) }
     case 'equals':
       return pressEquals(state)
     case 'square_root':
@@ -78,7 +81,7 @@ export function pressKey(state: CalculatorState, key: Key): Step {
 
 function typeDigit(state: CalculatorState, digit: Digit): CalculatorState {
   const entry = state.entry ?? '0'
-  if (entry.replace('.', '').length >= MAX_DIGITS) return state
+  if (entry.replace(/[-.]/g, '').length >= MAX_DIGITS) return state
   return withEntry(state, entry === '0' ? digit : entry + digit)
 }
 
@@ -91,7 +94,19 @@ function deleteDigit(state: CalculatorState): CalculatorState {
   if (state.error !== null) return initialState
   // A result is not something the user typed, so it cannot be edited.
   if (state.entry === null) return state
-  return withEntry(state, state.entry.slice(0, -1) || '0')
+  const entry = state.entry.slice(0, -1)
+  const hasDigits = entry !== '' && entry !== '-' && entry !== '-0'
+  return withEntry(state, hasDigits ? entry : '0')
+}
+
+function changeSign(state: CalculatorState): CalculatorState {
+  const value = currentValue(state)
+  if (state.error !== null || !state.hasOperand || value === 0) return state
+  if (state.entry === null) return { ...state, value: -value }
+  return withEntry(
+    state,
+    state.entry.startsWith('-') ? state.entry.slice(1) : `-${state.entry}`,
+  )
 }
 
 function withEntry(state: CalculatorState, entry: string): CalculatorState {

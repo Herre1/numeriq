@@ -41,6 +41,47 @@ describe('typing', () => {
   })
 })
 
+describe('changing the sign', () => {
+  test.each<[string, Key[], string | null]>([
+    ['makes a typed number negative', ['5', 'sign'], '-5'],
+    ['makes it positive again', ['5', 'sign', 'sign'], '5'],
+    ['lets the number grow', ['5', 'sign', '2'], '-52'],
+    ['keeps a decimal being typed', ['1', 'decimal', 'sign'], '-1.'],
+    ['does nothing on the initial zero', ['sign'], null],
+    ['does nothing on a typed zero', ['0', 'decimal', 'sign'], '0.'],
+    ['is deleted with the last digit', ['5', 'sign', 'delete'], '0'],
+    [
+      'does not leave a negative zero',
+      ['decimal', '5', 'sign', 'delete', 'delete'],
+      '0',
+    ],
+  ])('%s', (_, keys, entry) => {
+    expect(run(keys).state.entry).toBe(entry)
+  })
+
+  test('does not use one of the 12 digits', () => {
+    const digits = Array.from({ length: 11 }, (): Key => '9')
+    expect(run([...digits, 'sign', '9', '9']).state.entry).toBe(
+      `-${'9'.repeat(12)}`,
+    )
+  })
+
+  test('changes a result and keeps all its digits', () => {
+    const start = { ...initialState, value: 0.30000000000000004 }
+    expect(run(['sign'], [], start).state.value).toBe(-0.30000000000000004)
+  })
+
+  test('does nothing right after choosing an operation', () => {
+    const { state } = run(['5', 'addition'])
+    expect(pressKey(state, 'sign').state).toEqual(state)
+  })
+
+  test('works on the second operand', () => {
+    const { calculations } = run(['2', 'power', '2', 'sign', 'equals'], [0.25])
+    expect(calculations).toEqual([['power', [2, -2]]])
+  })
+})
+
 describe('calculating', () => {
   test('sends both operands in order', () => {
     const { state, calculations } = run(
@@ -117,7 +158,7 @@ describe('after a result', () => {
 describe('after an error', () => {
   const failed = failedState('Division by zero is not allowed.')
 
-  test.each<Key>(['addition', 'equals', 'square_root'])(
+  test.each<Key>(['addition', 'equals', 'square_root', 'sign'])(
     '%s keeps the error on the screen',
     (key) => {
       expect(run([key], [], failed).state).toEqual(failed)
