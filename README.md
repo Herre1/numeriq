@@ -1,6 +1,12 @@
 # Numeriq
 
 [![CI](https://github.com/Herre1/numeriq/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Herre1/numeriq/actions/workflows/ci.yml)
+[![Go 1.27](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![Vitest 5](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![Docker ready](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
 
 > Think in Numbers.
 
@@ -13,6 +19,7 @@ clear error.
 ```text
 backend/    Go service: the arithmetic and the JSON API
 frontend/   React and TypeScript app, built with Vite
+docs/       Architecture, design decisions and AI prompts
 Dockerfile  Builds both parts into one image
 ```
 
@@ -138,6 +145,21 @@ When a calculation fails, the response has a stable `code` for programs and a
 
 Returns `200` and `{"status":"ok"}` while the service is running.
 
+## Design decisions
+
+- The arithmetic and the HTTP layer are separate Go packages, so each is tested
+  alone.
+- Go decides whether a calculation is valid. The frontend does not repeat those
+  rules.
+- Numbers are 64-bit floats. The API returns the full value and only the screen
+  rounds it.
+- The service uses only the Go standard library, and the frontend has no state or
+  component library.
+- The page and the API share one origin, so CORS is not needed.
+
+[docs/architecture.md](docs/architecture.md) explains the reasons, the path of a
+calculation and the known limits.
+
 ## Backend checks
 
 Run these from `backend/`:
@@ -161,11 +183,52 @@ Run these from `frontend/`:
 | `npm run format:check` | Checks the formatting with Prettier |
 | `npm run build`        | Checks the types and builds the app |
 
+## Test coverage
+
+Statements covered by the unit tests, measured on December 30, 2026:
+
+| Part                           | Coverage                     |
+| ------------------------------ | ---------------------------- |
+| Backend: `internal/calculator` | 100%                         |
+| Backend: `internal/httpapi`    | 96.2%                        |
+| Backend: `cmd/api`             | 0%                           |
+| **Backend total**              | **76.5%**                    |
+| **Frontend total**             | **100%** (99.3% of branches) |
+
+- `cmd/api` only reads the configuration, starts the server and stops it. It was
+  checked by running it, not with unit tests, and it lowers the backend total.
+- The lines missing in `httpapi` handle a connection that breaks while reading a
+  request or writing a response.
+- The frontend total leaves out `main.tsx`, which only starts React.
+
+To see the reports line by line:
+
+```bash
+cd backend
+go test -coverprofile=coverage.out ./...
+go tool cover -html=coverage.out
+```
+
+```bash
+cd frontend
+npm run coverage
+open coverage/index.html
+```
+
+On Linux, use `xdg-open` instead of `open`.
+
 ## Continuous integration
 
 GitHub Actions runs the checks for both parts on every pull request and on every
 push to `main`. Each run shows the coverage in its summary and keeps the HTML
 reports as downloadable artifacts.
+
+## Use of AI
+
+The code was written with Claude Code, following requirements, a design and
+working rules set by Manuel Herrera. [docs/ai-prompts.md](docs/ai-prompts.md)
+has a selection of the prompts, who made each decision and how the result was
+checked.
 
 ## License
 
