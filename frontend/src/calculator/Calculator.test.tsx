@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { calculate, CalculationError } from '../api/calculations.ts'
@@ -19,6 +19,7 @@ function setup() {
   const user = userEvent.setup()
   render(<Calculator />)
   return {
+    user,
     /** Clicks the buttons with these names, in order. */
     click: async (...names: string[]) => {
       for (const name of names) {
@@ -146,3 +147,87 @@ test('shows progress only while a slow calculation runs', async () => {
   expect(await screen.findByText('2 + 3 =')).toBeInTheDocument()
   expect(screen.queryByText('Calculating…')).not.toBeInTheDocument()
 })
+
+test('calculates with the keyboard', async () => {
+  calculateMock.mockResolvedValue(3853.5)
+  const { user } = setup()
+
+  await user.keyboard('1284,5*3{Enter}')
+
+  expect(calculateMock).toHaveBeenCalledWith('multiplication', [1284.5, 3])
+  expect(result()).toHaveTextContent('3,853.5')
+})
+
+test.each([
+  ['+', 'addition'],
+  ['-', 'subtraction'],
+  ['*', 'multiplication'],
+  ['/', 'division'],
+  ['^', 'power'],
+  ['%', 'percentage'],
+])('the %s key asks for the %s', async (key, operation) => {
+  calculateMock.mockResolvedValue(1)
+  const { user } = setup()
+
+  await user.keyboard(`8${key}2=`)
+
+  expect(calculateMock).toHaveBeenCalledWith(operation, [8, 2])
+})
+
+test('Backspace deletes and Escape clears', async () => {
+  const { user } = setup()
+
+  await user.keyboard('1.25{Backspace}')
+  expect(result()).toHaveTextContent(/^1\.2$/)
+
+  await user.keyboard('{Escape}')
+  expect(result()).toHaveTextContent(/^0$/)
+})
+
+test.each(['Control', 'Meta', 'Alt'])(
+  'ignores combinations with %s',
+  async (modifier) => {
+    const { user } = setup()
+
+    await user.keyboard(`{${modifier}>}5{/${modifier}}`)
+
+    expect(result()).toHaveTextContent(/^0$/)
+  },
+)
+
+test.each([
+  ['/', true],
+  ['Tab', false],
+  ['a', false],
+])('pressing %s prevents the default action: %s', (key, prevented) => {
+  setup()
+  const event = createEvent.keyDown(document.body, { key })
+
+  fireEvent(document.body, event)
+
+  expect(event.defaultPrevented).toBe(prevented)
+})
+
+test('Enter means equals after clicking a key', async () => {
+  calculateMock.mockResolvedValue(7)
+  const { user, click } = setup()
+
+  await click('2', 'Add', '5')
+  await user.keyboard('{Enter}')
+
+  expect(calculateMock).toHaveBeenCalledWith('addition', [2, 5])
+})
+
+test.each(['{Enter}', ' '])(
+  'with a key focused by Tab, "%s" activates it once',
+  async (activation) => {
+    const { user } = setup()
+    const five = screen.getByRole('button', { name: '5' })
+    while (document.activeElement !== five) await user.tab()
+
+    await user.keyboard(activation)
+
+    expect(result()).toHaveTextContent(/^5$/)
+    expect(five).toHaveFocus()
+  },
+)
