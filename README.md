@@ -1,6 +1,12 @@
 # Numeriq
 
 [![CI](https://github.com/Herre1/numeriq/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Herre1/numeriq/actions/workflows/ci.yml)
+[![Go 1.27](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![Vitest 5](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![Docker ready](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
 
 > Think in Numbers.
 
@@ -13,7 +19,7 @@ clear error.
 ```text
 backend/    Go service: the arithmetic and the JSON API
 frontend/   React and TypeScript app, built with Vite
-docs/       Architecture and design decisions
+docs/       Architecture, design decisions and AI prompts
 Dockerfile  Builds both parts into one image
 ```
 
@@ -216,6 +222,13 @@ On Linux, use `xdg-open` instead of `open`.
 GitHub Actions runs the checks for both parts on every pull request and on every
 push to `main`. Each run shows the coverage in its summary and keeps the HTML
 reports as downloadable artifacts.
+
+## Use of AI
+
+The code was written with Claude Code, following requirements, a design and
+working rules set by Manuel Herrera. [docs/ai-prompts.md](docs/ai-prompts.md)
+has a selection of the prompts, who made each decision and how the result was
+checked.
 
 ## License
 
