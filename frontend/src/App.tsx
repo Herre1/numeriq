@@ -1,14 +1,19 @@
+import { Calculator } from './calculator/Calculator.tsx'
+
 function App() {
   return (
-    <header className="header">
-      <div className="header-content">
-        <div className="brand">
-          <Logo />
-          <h1>Numeriq</h1>
+    <>
+      <header className="header">
+        <div className="header-content">
+          <div className="brand">
+            <Logo />
+            <h1>Numeriq</h1>
+          </div>
+          <p className="tagline">Think in Numbers.</p>
         </div>
-        <p className="tagline">Think in Numbers.</p>
-      </div>
-    </header>
+      </header>
+      <Calculator />
+    </>
   )
 }
 

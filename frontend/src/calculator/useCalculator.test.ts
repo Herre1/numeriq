@@ -39,11 +39,9 @@ test('shows what is typed and then the rounded result', async () => {
 
   await press('decimal', '1', 'addition', 'decimal', '2')
   expect(calculator.current.display).toBe('0.2')
-  expect(calculator.current.operation).toBe('addition')
 
   await press('equals')
   expect(calculator.current.display).toBe('0.3')
-  expect(calculator.current.operation).toBeNull()
 })
 
 test('keeps the keys pressed while a calculation is running', async () => {
@@ -111,4 +109,14 @@ test('formats the number for the screen but sends it unchanged', async () => {
   expect(calculateMock).toHaveBeenCalledWith('multiplication', [1284.5, -3])
   expect(calculator.current.display).toBe('−3,853.5')
   expect(calculator.current.expression).toBe('1,284.5 × −3 =')
+})
+
+test('an operation is active until the second number starts', async () => {
+  const { calculator, press } = setup()
+
+  await press('2', 'addition')
+  expect(calculator.current.activeOperation).toBe('addition')
+
+  await press('3')
+  expect(calculator.current.activeOperation).toBeNull()
 })

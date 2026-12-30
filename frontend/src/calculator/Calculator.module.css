@@ -1,0 +1,206 @@
+.page {
+  --result-max: 144px;
+  --result-min: 26px;
+  --expression-size: 26px;
+  --key-height: clamp(56px, 10.5dvh, 96px);
+
+  flex: 1;
+  display: grid;
+  align-items: center;
+  /* Keeps the glow behind the content and stops it from creating scroll. */
+  isolation: isolate;
+  overflow: clip;
+}
+
+.calculator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max(416px, 38%);
+  align-items: center;
+  gap: 64px;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px var(--page-margin);
+}
+
+/* Display */
+
+.display {
+  position: relative;
+  container-type: inline-size;
+}
+
+.glow {
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  left: 50%;
+  width: 130%;
+  aspect-ratio: 5 / 3;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, var(--plum), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Fixed height: a smaller result must not move the buttons below. */
+.numbers {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(var(--expression-size) * 1.5 + var(--result-max) * 1.1);
+}
+
+.expression {
+  min-height: 1.5em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: var(--expression-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result {
+  display: block;
+  font-size: clamp(
+    var(--result-min),
+    100cqi / var(--result-ems),
+    var(--result-max)
+  );
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+/* Buttons */
+
+.button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+  /* Without this, tapping fast on a phone zooms the page. */
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    background-color 160ms var(--ease),
+    color 160ms var(--ease),
+    scale 160ms var(--ease);
+}
+
+.action {
+  min-width: 64px;
+  height: 44px;
+  padding: 0 24px;
+  border-color: rgb(242 230 255 / 18%);
+  font-weight: 500;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.key {
+  height: var(--key-height);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.key sup {
+  font-size: 0.65em;
+  line-height: 0;
+}
+
+.number {
+  border-color: var(--line);
+  background: var(--fill-key);
+}
+
+.operation {
+  background: var(--fill-op);
+  font-weight: 500;
+}
+
+.equals {
+  background: var(--green);
+  color: var(--plum-dark);
+  font-weight: 500;
+}
+
+/* Touch screens keep the hover style after a tap, so they do not get one. */
+@media (hover: hover) {
+  .button:hover {
+    background: rgb(242 230 255 / 18%);
+  }
+
+  .equals:hover {
+    background: var(--green-deep);
+  }
+}
+
+.key[aria-pressed='true'] {
+  background: var(--plum-light);
+  color: var(--plum-dark);
+}
+
+.button:active {
+  scale: 0.96;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .calculator {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    max-width: calc(560px + 2 * var(--page-margin));
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    --result-max: 104px;
+    --expression-size: 18px;
+    --key-height: clamp(48px, 8.4dvh, 72px);
+
+    align-items: end;
+  }
+
+  .calculator {
+    gap: 16px;
+    padding-block: 16px;
+  }
+
+  .actions {
+    margin-top: 8px;
+  }
+}
+
+/* Narrower than any phone we target: fitting matters more than the size. */
+@media (max-width: 359px) {
+  .page {
+    --result-min: 0px;
+  }
+}

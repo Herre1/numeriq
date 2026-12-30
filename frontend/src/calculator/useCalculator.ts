@@ -77,7 +77,10 @@ export function useCalculator() {
         : formatEntry(state.entry),
     expression: state.expression,
     error: state.error,
-    operation: state.pending?.operation ?? null,
+    /** The operation that waits for its second number. */
+    activeOperation: state.hasOperand
+      ? null
+      : (state.pending?.operation ?? null),
     isCalculating,
     press,
   }
