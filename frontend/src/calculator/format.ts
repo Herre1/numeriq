@@ -1,0 +1,14 @@
+const SIGNIFICANT_DIGITS = 12
+
+/**
+ * Rounds a number for the screen. This hides the noise of 64-bit floats, so
+ * 0.30000000000000004 is shown as 0.3.
+ */
+export function formatNumber(value: number): string {
+  const rounded = Number(value.toPrecision(SIGNIFICANT_DIGITS))
+  // Longer numbers would show zeros in place of the digits that were rounded.
+  if (Math.abs(rounded) >= 10 ** SIGNIFICANT_DIGITS) {
+    return rounded.toExponential()
+  }
+  return String(rounded)
+}
